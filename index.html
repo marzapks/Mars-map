@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+<title>Mario's Mapping</title>
+<style>
+  :root{
+    --bg:#050608;
+    --panel:#10141cdd;
+    --panel2:#151b25f0;
+    --line:#2a3445;
+    --text:#eaf2ff;
+    --muted:#9aa8bb;
+    --accent:#21e6d4;
+    --accent2:#ffd36a;
+    --danger:#ff5b6e;
+    --ok:#61ff9e;
+    --shadow:0 20px 70px #000a;
+    --radius:16px;
+    --safeTop:env(safe-area-inset-top,0px);
+    --safeBottom:env(safe-area-inset-bottom,0px);
+    --safeLeft:env(safe-area-inset-left,0px);
+    --safeRight:env(safe-area-inset-right,0px);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;}
+  button,input,select,textarea{font:inherit}
+  button{cursor:pointer}
+  .hidden{display:none!important}
+  #app{position:fixed;inset:0;padding-top:var(--safeTop);padding-left:var(--safeLeft);padding-right:var(--safeRight);padding-bottom:var(--safeBottom);background:
+    radial-gradient(circle at 15% 15%,#103b52 0%,transparent 28%),
+    radial-gradient(circle at 80% 20%,#3d185a88 0%,transparent 30%),
+    radial-gradient(circle at 50% 100%,#2b1b03aa 0%,transparent 38%),
+    linear-gradient(135deg,#040507,#080b11 60%,#030405);
+  }
+  #home{
+    position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;
+    background:
+      radial-gradient(circle at 45% 35%,#1eead722 0 12%,transparent 38%),
+      radial-gradient(circle at 60% 60%,#ffd36a18 0 10%,transparent 34%),
+      linear-gradient(180deg,#020307 0%,#07101b 50%,#020407 100%);
+    overflow:hidden;
+  }
+  #home:before{
+    content:"";position:absolute;inset:-40%;
+    background-image:
+      linear-gradient(#21e6d416 1px,transparent 1px),
+      linear-gradient(90deg,#21e6d411 1px,transparent 1px);
+    background-size:44px 44px;
+    transform:perspective(700px) rotateX(64deg) translateY(8%);
+    animation:gridFlow 11s linear infinite;
+  }
+  @keyframes gridFlow{from{background-position:0 0}to{background-position:0 880px}}
+  .homeCard{
+    position:relative;width:min(900px,92vw);padding:42px;border:1px solid #2cebd244;border-radius:30px;background:#07101bdc;box-shadow:0 0 60px #21e6d425,0 30px 100px #000c;backdrop-filter:blur(20px);text-align:center;
+  }
+  .homeTitle{
+    margin:0;font-size:clamp(42px,8vw,96px);letter-spacing:.04em;line-height:.92;font-weight:900;
+    color:#fff;text-shadow:0 0 14px #21e6d4,0 0 34px #21e6d466,0 0 2px #fff;
+  }
+  .homeSub{margin:20px auto 28px;max-width:680px;color:#bfd1e7;font-size:17px;line-height:1.5}
+  .launchBtn{
+    border:1px solid #21e6d499;background:linear-gradient(180deg,#1ae6d4,#0d887e);color:#021011;
+    padding:16px 28px;border-radius:999px;font-weight:900;font-size:18px;box-shadow:0 0 24px #21e6d455;
+  }
+  .homeGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:26px;text-align:left}
+  .homePill{border:1px solid #ffffff1c;background:#ffffff08;padding:12px;border-radius:14px;color:#dfe8f6;font-size:13px}
+  @media(max-width:720px){.homeGrid{grid-template-columns:repeat(2,1fr)}.homeCard{padding:26px}}
+  #topbar{
+    position:fixed;top:calc(var(--safeTop) + 8px);left:calc(var(--safeLeft) + 10px);right:calc(var(--safeRight) + 10px);z-index:2000;
+    min-height:54px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border:1px solid #ffffff19;border-radius:18px;background:#07101be8;backdrop-filter:blur(16px);box-shadow:var(--shadow);
+  }
+  .brand{display:flex;align-items:center;gap:9px;margin-right:8px;font-weight:950;letter-spacing:.02em}
+  .brandDot{width:14px;height:14px;border-radius:50%;background:var(--accent);box-shadow:0 0 18px var(--accent)}
+  .tbBtn,.miniBtn{
+    border:1px solid #ffffff22;color:var(--text);background:#ffffff0d;border-radius:11px;padding:8px 10px;min-height:36px;
+  }
+  .tbBtn:hover,.miniBtn:hover{border-color:#21e6d488;background:#21e6d414}
+  .tbBtn.primary{background:#21e6d422;border-color:#21e6d477}
+  .tbBtn.danger{background:#ff5b6e1a;border-color:#ff5b6e66}
+  .tbSep{height:28px;width:1px;background:#ffffff22;margin:0 2px}
+  #workspace{position:fixed;inset:0;padding-top:76px;overflow:hidden}
+  #stageWrap{
+    position:absolute;inset:86px 16px 16px 16px;border-radius:24px;border:1px solid #ffffff18;background:#000;box-shadow:inset 0 0 0 1px #000,0 20px 90px #000b;overflow:hidden;
+  }
+  #stage{
+    position:absolute;inset:0;background:#050505;overflow:hidden;transform-origin:center center;
+  }
+  #stage.grid:after{
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:20;
+    background-image:linear-gradient(#21e6d425 1px,transparent 1px),linear-gradient(90deg,#21e6d425 1px,transparent 1px);
+    background-size:40px 40px;
+  }
+  #stage.checker{background-color:#111;background-image:linear-gradient(45deg,#fff2 25%,transparent 25%),linear-gradient(-45deg,#fff2 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#fff2 75%),linear-gradient(-45deg,transparent 75%,#fff2 75%);background-size:40px 40px;background-position:0 0,0 20px,20px -20px,-20px 0;}
+  #stage.crosshair:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:21;background:linear-gradient(90deg,transparent calc(50% - 1px),#21e6d4 calc(50% - 1px),#21e6d4 calc(50% + 1px),transparent calc(50% + 1px)),linear-gradient(0deg,transparent calc(50% - 1px),#21e6d4 calc(50% - 1px),#21e6d4 calc(50% + 1px),transparent calc(50% + 1px));}
+  #stage.rgb{animation:rgbPulse 3s steps(1) infinite}
+  @keyframes rgbPulse{0%{background:#f00}33%{background:#0f0}66%{background:#00f}100%{background:#f00}}
+  #blackout{position:absolute;inset:0;background:#000;z-index:1500;display:none}
+  #blackout.on{display:block}
+  .surface{
+    position:absolute;min-width:40px;min-height:40px;border:1.5px solid #21e6d4cc;background:#ffffff09;box-shadow:0 0 0 1px #0008,0 0 22px #21e6d422;overflow:hidden;touch-action:none;transform-origin:center center;
+  }
+  .surface.selected{border-color:#ffd36a;box-shadow:0 0 0 2px #ffd36a88,0 0 24px #ffd36a55}
+  .surface.locked{border-style:dashed;opacity:.6}
+  .surface .content{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;filter:var(--filter,none);mix-blend-mode:var(--blend,normal)}
+  .surface .textContent{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;font-weight:900;font-size:clamp(16px,2.4vw,50px);text-shadow:0 0 16px #000,0 0 20px #21e6d4;color:white;pointer-events:none;filter:var(--filter,none)}
+  .surface .label{position:absolute;left:4px;top:4px;background:#0009;color:#dff;font-size:11px;padding:2px 5px;border-radius:6px;pointer-events:none;z-index:5}
+  .surface .resize{position:absolute;right:0;bottom:0;width:18px;height:18px;background:#ffd36a;clip-path:polygon(100% 0,0 100%,100% 100%);z-index:7;cursor:nwse-resize}
+  .surface.hiddenSurface{display:none}
+  .surface.soloDim{opacity:.12!important}
+  #hideDot{
+    position:fixed;top:calc(var(--safeTop) + 10px);right:calc(var(--safeRight) + 10px);z-index:10000;
+    width:28px;height:28px;border-radius:50%;background:#aaa;opacity:.3;border:1px solid #fff8;box-shadow:0 0 16px #fff6;display:none;
+  }
+  #hideDot:hover{opacity:.75}
+  .panel{
+    position:absolute;z-index:1000;width:360px;height:430px;min-width:260px;min-height:120px;border:1px solid #ffffff20;border-radius:var(--radius);background:var(--panel);backdrop-filter:blur(18px);box-shadow:var(--shadow);overflow:hidden;
+  }
+  .panelHeader{
+    height:40px;display:flex;align-items:center;gap:8px;padding:0 8px 0 12px;background:linear-gradient(180deg,#1d2634,#111824);border-bottom:1px solid #ffffff14;cursor:grab;user-select:none;
+  }
+  .panelHeader:active{cursor:grabbing}
+  .panelTitle{font-weight:850;font-size:13px;letter-spacing:.04em;text-transform:uppercase;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#eaf2ff}
+  .panelIcon{color:var(--accent)}
+  .panelControls{display:flex;gap:4px}
+  .panelCtrl{width:25px;height:25px;border:1px solid #ffffff20;background:#ffffff0c;color:#fff;border-radius:8px;padding:0;line-height:1}
+  .panelBody{position:absolute;left:0;right:0;top:40px;bottom:0;overflow:auto;padding:12px}
+  .panel.collapsed{height:40px!important;min-height:40px}
+  .panel.collapsed .panelBody,.panel.collapsed .resizer{display:none}
+  .resizer{position:absolute;right:0;bottom:0;width:18px;height:18px;background:#ffffff28;clip-path:polygon(100% 0,0 100%,100% 100%);cursor:nwse-resize}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+  .row.nowrap{flex-wrap:nowrap}
+  .stack{display:flex;flex-direction:column;gap:8px}
+  .card{
+    border:1px solid #ffffff16;border-radius:14px;background:#ffffff08;padding:10px;margin-bottom:10px;
+  }
+  .sectionTitle{font-weight:850;color:#ffd36a;margin:3px 0 8px;font-size:13px;letter-spacing:.03em;text-transform:uppercase}
+  label{font-size:12px;color:#b8c4d4}
+  input[type="range"]{width:100%}
+  input[type="number"],input[type="text"],select,textarea{
+    width:100%;border:1px solid #ffffff20;background:#050913;color:#edf6ff;border-radius:9px;padding:7px 8px;outline:none;
+  }
+  textarea{min-height:70px;resize:vertical}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .list{display:flex;flex-direction:column;gap:6px}
+  .item{
+    border:1px solid #ffffff16;background:#ffffff08;border-radius:12px;padding:8px;display:flex;gap:8px;align-items:center;justify-content:space-between;
+  }
+  .item.active{border-color:#ffd36a88;background:#ffd36a15}
+  .itemName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+  .muted{color:var(--muted);font-size:12px;line-height:1.4}
+  .small{font-size:12px}
+  .tiny{font-size:11px}
+  .kbd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid #ffffff2b;background:#0008;border-radius:6px;padding:2px 6px;color:#fff;white-space:nowrap}
+  .statusDot{width:9px;height:9px;border-radius:50%;background:#667;display:inline-block;margin-right:5px}
+  .statusDot.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+  .statusDot.warn{background:var(--accent2);box-shadow:0 0 10px var(--accent2)}
+  .meter{height:9px;background:#000;border-radius:999px;overflow:hidden;border:1px solid #ffffff18}
+  .meter span{display:block;height:100%;width:0%;background:linear-gradient(90deg,#21e6d4,#ffd36a,#ff5b6e)}
+  .thumb{
+    height:58px;width:58px;border-radius:10px;object-fit:cover;background:#000;border:1px solid #ffffff20;flex:0 0 auto;
+  }
+  .mediaInfo{min-width:0;flex:1}
+  .pill{display:inline-flex;align-items:center;gap:5px;border:1px solid #ffffff1d;background:#ffffff0b;border-radius:999px;padding:5px 8px;font-size:11px;color:#dbe7f6}
+  .featureCloud{display:flex;gap:6px;flex-wrap:wrap}
+  .featureCloud .pill{border-color:#21e6d422}
+  .log{
+    height:140px;overflow:auto;background:#02050a;border:1px solid #ffffff18;border-radius:12px;padding:8px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#bfe;
+  }
+  #fileLoader,#mediaInput{display:none}
+  .stageBadge{
+    position:absolute;left:14px;bottom:12px;z-index:30;background:#0009;border:1px solid #ffffff20;border-radius:12px;padding:8px 10px;color:#dce8f9;font-size:12px;pointer-events:none
+  }
+  .stageBadge b{color:#21e6d4}
+  body.cleanUI #topbar, body.cleanUI .panel{display:none!important}
+  body.cleanUI #stageWrap{inset:0!important;border-radius:0!important;border:0!important}
+  body.cleanUI #hideDot{display:block}
+  body.performance #topbar, body.performance .panel{display:none!important}
+  body.performance #stageWrap{inset:0!important;border-radius:0!important;border:0!important}
+  body.performance #hideDot{display:block}
+  @media(max-width:800px){
+    #topbar{max-height:125px;overflow:auto}
+    #workspace{padding-top:132px}
+    #stageWrap{inset:140px 8px 8px 8px}
+    .panel{width:calc(100vw - 24px);max-width:420px}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="home">
+    <div class="homeCard">
+      <h1 class="homeTitle">Mario's<br>Mapping</h1>
+      <p class="homeSub">A GitHub Pages-ready projection mapping control surface for media layers, draggable mapping surfaces, live camera, mic-reactive visuals, cues, presets, calibration tools, fullscreen performance view, and Apple/Mac Bluetooth keyboard control.</p>
+      <button class="launchBtn" id="launchBtn" onclick="launchWorkspace()">Launch Mapping Workspace</button>
+      <div class="homeGrid">
+        <div class="homePill">Drag + resize floating windows</div>
+        <div class="homePill">Map images, videos, text + camera</div>
+        <div class="homePill">Hide all UI to one 30% dot</div>
+        <div class="homePill">Save/load complete .mmap projects</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="topbar">
+    <div class="brand"><span class="brandDot"></span><span>Mario's Mapping</span></div>
+    <button class="tbBtn primary" id="addSurfaceBtn">＋ Surface</button>
+    <button class="tbBtn" id="addTextBtn">＋ Text</button>
+    <button class="tbBtn" id="mediaBtn">Import Media</button>
+    <button class="tbBtn" id="cameraBtn">Camera</button>
+    <button class="tbBtn" id="micBtn">Mic</button>
+    <span class="tbSep"></span>
+    <button class="tbBtn" id="gridBtn">Grid</button>
+    <button class="tbBtn" id="blackoutBtn">Blackout</button>
+    <button class="tbBtn danger" id="panicBtn">Panic Reset</button>
+    <span class="tbSep"></span>
+    <button class="tbBtn" id="saveBtn">Save .mmap</button>
+    <button class="tbBtn" id="loadBtn">Load</button>
+    <button class="tbBtn" id="fullscreenBtn">Fullscreen</button>
+    <button class="tbBtn primary" id="hideBtn">Hide UI</button>
+  </div>
+
+  <div id="workspace">
+    <div id="stageWrap">
+      <div id="stage"></div>
+      <div id="blackout"></div>
+      <div class="stageBadge"><b>Output Canvas</b> · drag surfaces · resize handles · <span id="stageStatus">ready</span></div>
+    </div>
+  </div>
+  <button id="hideDot" title="Restore UI"></button>
+  <input type="file" id="mediaInput" accept="image/*,video/*,audio/*,.gif" multiple />
+  <input type="file" id="fileLoader" accept=".mmap,.json,application/json" />
+</div>
+
+<script>
+'use strict';
+
+const $ = sel => document.querySelector(sel);
+const $$ = sel => Array.from(document.querySelectorAll(sel));
+const clamp = (v,min,max)=>Math.min(max,Math.max(min,v));
+const uid = (p='id') => p + '_' + Math.random().toString(36).slice(2,9);
+const appVersion = '1.0.0-github-pages';
+
+const state = {
+  projectName: "Mario's Mapping Project",
+  surfaces: [],
+  media: [],
+  scenes: [],
+  timeline: [],
+  selectedSurfaceId: null,
+  selectedMediaId: null,
+  selectedSceneId: null,
+  mic: {enabled:false, sensitivity:1, bass:0, mid:0, treble:0, overall:0, reactAll:false},
+  camera: {enabled:false, stream:null, mediaId:null, mirror:true},
+  midi: {enabled:false, devices:[], learn:null},
+  output: {grid:false, blackout:false, freeze:false, pattern:'none', stageAspect:'free'},
+  ui: {hidden:false},
+  monitor: {fps:0, frames:0, last:performance.now(), log:[]}
+};
+
+const panels = [
+  {id:'project',title:'Project / Save System',icon:'◆',x:20,y:96,w:350,h:430},
+  {id:'media',title:'Media Library',icon:'▣',x:390,y:96,w:380,h:460},
+  {id:'surfaces',title:'Surfaces / Mapper',icon:'⬚',x:790,y:96,w:390,h:520},
+  {id:'effects',title:'Effects / Color / Blend',icon:'✦',x:45,y:550,w:365,h:430},
+  {id:'audio',title:'Audio Reactivity',icon:'◉',x:430,y:590,w:360,h:410},
+  {id:'camera',title:'Camera / Live Video',icon:'◍',x:810,y:640,w:360,h:390},
+  {id:'cues',title:'Cues / Scenes / Timeline',icon:'▶',x:1200,y:96,w:390,h:520},
+  {id:'projector',title:'Projector / Output / Calibration',icon:'▤',x:1200,y:640,w:390,h:430},
+  {id:'controls',title:'Apple Keyboard Shortcuts',icon:'⌘',x:20,y:1000,w:410,h:460},
+  {id:'proio',title:'Pro I/O Modules',icon:'⇄',x:450,y:1020,w:430,h:460},
+  {id:'monitor',title:'Monitor / Safety Log',icon:'●',x:900,y:1090,w:390,h:390},
+  {id:'features',title:'Full Feature Matrix',icon:'✺',x:1310,y:1090,w:470,h:520}
+];
+
+const featureGroups = {
+  'Core App Modes': ['Home dashboard','Build mode','Map mode','Calibrate mode','Animate mode','Perform mode','React mode','Output mode','Settings mode'],
+  'Mapping Surfaces': ['Rectangles','Text layers','Image layers','Video layers','Camera layers','Freeform planned','Mesh warp planned','Corner pinning planned','Masks planned','Layer groups'],
+  'Projectors': ['Display routing panel','Test patterns','Grid','Checkerboard','Crosshair','RGB cycle','Blackout','Freeze','Soft edge controls','Per-projector notes'],
+  'Calibration': ['Manual nudge','Fine nudge','Alignment grid','Color bars','Brightness ramp','Black level','White level','Overlap notes','Camera-assisted module placeholder','3D calibration module placeholder'],
+  'Playback': ['Loop video','Pause/play selected','Stop all media','Speed control planned','Reverse planned','One-shot planned','Hold last frame planned','Scene recall','Timeline sequence'],
+  'Effects': ['Brightness','Contrast','Saturation','Hue rotate','Blur','Glow','Blend mode','Opacity','Audio-reactive scale','Audio-reactive glow'],
+  'Live Control': ['Keyboard shortcuts','Bluetooth keyboard friendly','Cue hotkeys','Fullscreen','Clean UI','30% restore dot','Panic reset','Blackout','Freeze','Tap-ready controls'],
+  'Audio Reactivity': ['Microphone input','Sensitivity','Bass meter','Mid meter','Treble meter','Overall meter','React selected layer','React all layers','Threshold trigger placeholder'],
+  'Camera': ['Live camera input','Assign camera to surface','Mirror camera','Stop camera','Camera as media layer','Snapshot placeholder','Motion detection placeholder','Calibration camera placeholder'],
+  'Show Control': ['Cue snapshots','Scene list','Recall scenes','Timeline rows','MIDI module','OSC placeholder','DMX placeholder','Art-Net placeholder','Timecode placeholder'],
+  'Save System': ['.mmap project export','Project import','Media embedded as Data URL','Mappings saved','Effects saved','Scenes saved','Timeline saved','UI positions saved','Local autosave'],
+  'Pro Extensions': ['NDI planned native companion','Syphon/Spout planned native companion','Blackmagic capture planned','Laser mapping planned','LED pixel mapping planned','Multi-server sync planned','Auto-calibration planned','LiDAR import planned']
+};
+
+function log(msg, type='info'){
+  const stamp = new Date().toLocaleTimeString();
+  state.monitor.log.unshift(`[${stamp}] ${msg}`);
+  state.monitor.log = state.monitor.log.slice(0,120);
+  const el = $('#logBox');
+  if(el) el.textContent = state.monitor.log.join('\n');
+}
+
+function getSelectedSurface(){ return state.surfaces.find(s=>s.id===state.selectedSurfaceId) || null; }
+function getSelectedMedia(){ return state.media.find(m=>m.id===state.selectedMediaId) || null; }
+
+function launchWorkspace(){
+  const home = document.querySelector('#home');
+  if(home) home.classList.add('hidden');
+  if(!state.surfaces.length) addSurface();
+  log('Workspace launched.');
+}
+
+function init(){
+  createPanels();
+  bindTopbar();
+  bindStage();
+  bindShortcuts();
+  restoreAutosave();
+  requestAnimationFrame(tick);
+  log('Mario\'s Mapping initialized.');
+}
+
+function createPanels(){
+  panels.forEach(p=>{
+    const el = document.createElement('div');
+    el.className='panel';
+    el.id='panel_'+p.id;
+    Object.assign(el.style,{left:p.x+'px',top:p.y+'px',width:p.w+'px',height:p.h+'px'});
+    el.innerHTML = `
+      <div class="panelHeader">
+        <span class="panelIcon">${p.icon}</span>
+        <span class="panelTitle">${p.title}</span>
+        <div class="panelControls">
+          <button class="panelCtrl" data-act="collapse" title="Collapse">–</button>
+          <button class="panelCtrl" data-act="front" title="Bring forward">□</button>
+          <button class="panelCtrl" data-act="close" title="Hide panel">×</button>
+        </div>
+      </div>
+      <div class="panelBody" id="body_${p.id}"></div>
+      <div class="resizer"></div>`;
+    $('#workspace').appendChild(el);
+    makePanelInteractive(el);
+  });
+  renderAllPanels();
+}
+
+function makePanelInteractive(el){
+  const header = el.querySelector('.panelHeader');
+  const resizer = el.querySelector('.resizer');
+  let drag=null, resize=null;
+
+  header.addEventListener('pointerdown',e=>{
+    if(e.target.closest('button')) return;
+    bringFront(el);
+    drag={sx:e.clientX,sy:e.clientY, x:parseFloat(el.style.left), y:parseFloat(el.style.top)};
+    header.setPointerCapture(e.pointerId);
+  });
+  header.addEventListener('pointermove',e=>{
+    if(!drag) return;
+    el.style.left = clamp(drag.x + e.clientX-drag.sx, -20, window.innerWidth-60)+'px';
+    el.style.top = clamp(drag.y + e.clientY-drag.sy, 0, window.innerHeight-45)+'px';
+  });
+  header.addEventListener('pointerup',e=>{drag=null; savePanelPositions();});
+  header.addEventListener('pointercancel',()=>drag=null);
+
+  resizer.addEventListener('pointerdown',e=>{
+    bringFront(el);
+    resize={sx:e.clientX,sy:e.clientY,w:el.offsetWidth,h:el.offsetHeight};
+    resizer.setPointerCapture(e.pointerId);
+    e.stopPropagation();
+  });
+  resizer.addEventListener('pointermove',e=>{
+    if(!resize) return;
+    el.style.width = clamp(resize.w + e.clientX-resize.sx, 260, window.innerWidth)+'px';
+    el.style.height = clamp(resize.h + e.clientY-resize.sy, 120, window.innerHeight)+'px';
+  });
+  resizer.addEventListener('pointerup',()=>{resize=null; savePanelPositions();});
+  resizer.addEventListener('pointercancel',()=>resize=null);
+
+  el.querySelector('[data-act="collapse"]').onclick=()=>{el.classList.toggle('collapsed'); savePanelPositions();};
+  el.querySelector('[data-act="front"]').onclick=()=>bringFront(el);
+  el.querySelector('[data-act="close"]').onclick=()=>{el.style.display='none'; log(el.querySelector('.panelTitle').textContent + ' hidden. Use top controls/shortcuts or reload to show.'); savePanelPositions();};
+}
+
+let zCounter=1000;
+function bringFront(el){ el.style.zIndex=++zCounter; }
+
+function savePanelPositions(){
+  const layout = {};
+  $$('.panel').forEach(el=>{
+    layout[el.id] = {left:el.style.left,top:el.style.top,width:el.style.width,height:el.style.height,collapsed:el.classList.contains('collapsed'),display:el.style.display||''};
+  });
+  localStorage.setItem('mariosMappingLayout', JSON.stringify(layout));
+}
+function restorePanelPositions(){
+  try{
+    const layout = JSON.parse(localStorage.getItem('mariosMappingLayout')||'{}');
+    Object.entries(layout).forEach(([id,v])=>{
+      const el = $('#'+id);
+      if(!el) return;
+      Object.assign(el.style,{left:v.left,top:v.top,width:v.width,height:v.height,display:v.display||''});
+      el.classList.toggle('collapsed',!!v.collapsed);
+    });
+  }catch(e){}
+}
+
+function renderAllPanels(){
+  renderProjectPanel(); renderMediaPanel(); renderSurfacesPanel(); renderEffectsPanel(); renderAudioPanel(); renderCameraPanel(); renderCuesPanel(); renderProjectorPanel(); renderControlsPanel(); renderProIOPanel(); renderMonitorPanel(); renderFeaturesPanel();
+  restorePanelPositions();
+}
+
+function renderProjectPanel(){
+  $('#body_project').innerHTML = `
+    <div class="card">
+      <div class="sectionTitle">Project Identity</div>
+      <label>Project name</label>
+      <input id="projectNameInput" type="text" value="${escapeHtml(state.projectName)}" />
+      <div class="row">
+        <span class="pill">Version ${appVersion}</span>
+        <span class="pill">${state.surfaces.length} surfaces</span>
+        <span class="pill">${state.media.length} media items</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sectionTitle">Save / Load / Recovery</div>
+      <div class="grid2">
+        <button class="miniBtn" onclick="saveProject()">Save .mmap</button>
+        <button class="miniBtn" onclick="document.querySelector('#fileLoader').click()">Load .mmap</button>
+        <button class="miniBtn" onclick="autosave()">Autosave Now</button>
+        <button class="miniBtn" onclick="clearAutosave()">Clear Autosave</button>
+      </div>
+      <p class="muted">The .mmap format is a portable project bundle saved as a single file. It preserves surfaces, layer media, effects, cue snapshots, timeline rows, and settings. Large videos may create large files.</p>
+    </div>
+    <div class="card">
+      <div class="sectionTitle">Project Notes</div>
+      <textarea id="projectNotes" placeholder="Venue, projector location, lens notes, surface measurements, cue notes...">${escapeHtml(state.notes||'')}</textarea>
+    </div>
+    <div class="card">
+      <div class="sectionTitle">App Modes</div>
+      <div class="featureCloud">
+        ${['Home','Build','Map','Calibrate','Animate','Perform','React','Output','Settings'].map(x=>`<span class="pill">${x}</span>`).join('')}
+      </div>
+    </div>`;
+  $('#projectNameInput').oninput=e=>{state.projectName=e.target.value; autosaveLight();};
+  $('#projectNotes').oninput=e=>{state.notes=e.target.value; autosaveLight();};
+}
+
+function renderMediaPanel(){
+  const mediaHtml = state.media.map(m=>`
+    <div class="item ${m.id===state.selectedMediaId?'active':''}" onclick="selectMedia('${m.id}')">
+      ${mediaThumb(m)}
+      <div class="mediaInfo">
+        <div class="itemName">${escapeHtml(m.name)}</div>
+        <div class="muted">${m.type} · ${(m.size/1024/1024).toFixed(2)} MB</div>
+      </div>
+      <button class="miniBtn" onclick="event.stopPropagation(); assignMediaToSelected('${m.id}')">Assign</button>
+    </div>`).join('') || '<p class="muted">Import images, videos, audio, GIFs, or use your camera as a live source.</p>';
+  $('#body_media').innerHTML = `
+    <div class="card">
+      <div class="sectionTitle">Import Media</div>
+      <div class="grid2">
+        <button class="miniBtn" onclick="document.querySelector('#mediaInput').click()">Import Files</button>
+        <button class="miniBtn" onclick="startCamera()">Add Camera Source</button>
+      </div>
+      <p class="muted">Supported in browser: images, GIFs, MP4/WEBM/MOV if browser supports codec, audio files, and live camera.</p>
+    </div>
+    <div class="card">
+      <div class="sectionTitle">Selected Media</div>
+      <div>${getSelectedMedia()?escapeHtml(getSelectedMedia().name):'<span class="muted">None selected</span>'}</div>
+      <div class="row">
+        <button class="miniBtn" onclick="assignSelectedMediaToSelectedSurface()">Assign to selected surface</button>
+        <button class="miniBtn" onclick="removeSelectedMedia()">Remove media item</button>
+      </div>
+    </div>
+    <div class="list">${mediaHtml}</div>`;
+}
+
+function mediaThumb(m){
+  if(m.type.startsWith('image')) return `<img class="thumb" src="${m.src}" alt="">`;
+  if(m.type.startsWith('video')) return `<video class="thumb" src="${m.src}" muted playsinline></video>`;
+  if(m.type.startsWith('audio')) return `<div class="thumb" style="display:flex;align-items:center;justify-content:center">♪</div>`;
+  if(m.type==='camera') return `<video class="thumb" id="miniCameraThumb" autoplay muted playsinline></video>`;
+  return `<div class="thumb"></div>`;
+}
+
+function renderSurfacesPanel(){
+  const s = getSelectedSurface();
+  const list = state.surfaces.map(surface=>`
+    <div class="item ${surface.id===state.selectedSurfaceId?'active':''}" onclick="selectSurface('${surface.id}')">
+      <div class="mediaInfo">
+        <div class="itemName">${escapeHtml(surface.name)}</div>
+        <div class="muted">${surface.type} · ${Math.round(surface.x)},${Math.round(surface.y)} · ${Math.round(surface.w)}×${Math.round(surface.h)}</div>
+      </div>
+      <button class="miniBtn" onclick="event.stopPropagation(); toggleSurfaceVisible('${surface.id}')">${surface.visible?'Hide':'Show'}</button>
+    </div>`).join('') || '<p class="muted">Create a surface to begin mapping.</p>';
+
+  $('#body_surfaces').innerHTML = `
+    <div class="card">
+      <div class="sectionTitle">Create / Edit Surfaces</div>
+      <div class="grid3">
+        <button class="miniBtn" onclick="addSurface()">Rectangle</button>
+        <button class="miniBtn" onclick="addTextSurface()">Text</button>
+        <button class="miniBtn" onclick="duplicateSurface()">Duplicate</button>
+        <button class="miniBtn" onclick="deleteSurface()">Delete</button>
+        <button class="miniBtn" onclick="toggleLock()">Lock</button>
+        <button class="miniBtn" onclick="toggleSolo()">Solo</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sectionTitle">Selected Surface Inspector</div>
+      ${s ? surfaceInspector(s) : '<p class="muted">Select or create a surface to edit mapping values.</p>'}
+    </div>
+    <div class="card">
+      <div class="sectionTitle">Surface List</div>
+      <div class="list">${list}</div>
+    </div>`;
+  bindSurfaceInspector();
+}
+
+function surfaceInspector(s){
+  return `
+    <label>Name</label><input id="surf_name" type="text" value="${escapeHtml(s.name)}" />
+    <div class="grid2">
+      <div><label>X</label><input id="surf_x" type="number" value="${Math.round(s.x)}"></div>
+      <div><label>Y</label><input id="surf_y" type="number" value="${Math.round(s.y)}"></div>
+      <div><label>Width</label><input id="surf_w" type="number" value="${Math.round(s.w)}"></div>
+      <div><label>Height</label><input id="surf_h" type="number" value="${Math.round(s.h)}"></div>
+    </div>
+    <label>Rotation: <span id="rotVal">${Math.round(s.rot)}</span>°</label><input id="surf_rot" type="range" min="-180" max="180" value="${s.rot}">
+    <label>Opacity: <span id="opVal">${Math.round(s.opacity*100)}</span>%</label><input id="surf_opacity" type="range" min="0" max="1" step="0.01" value="${s.opacity}">
+    <label>Text content</label><input id="surf_text" type="text" value="${escapeHtml(s.text||'')}" placeholder="Text layer content">
+    <div class="row">
+      <span class="pill">${s.locked?'Locked':'Unlocked'}</span>
+      <span class="pill">${s.visible?'Visible':'Hidden'}</span>
+      <span class="pill">Media: ${s.mediaId ? 'Assigned':'None'}</span>
+    </div>`;
+}
+
+function bindSurfaceInspector(){
+  const s = getSelectedSurface();
+  if(!s) return;
+  const update = () => { applyInspectorToSurface(); renderSurfaces(); autosaveLight(); };
+  ['surf_name','surf_x','surf_y','surf_w','surf_h','surf_rot','surf_opacity','surf_text'].forEach(id=>{
+    const el = $('#'+id); if(el) el.addEventListener('input',update);
+  });
+}
+
+function applyInspectorToSurface(){
+  const s = getSelectedSurface(); if(!s) return;
+  s.name = $('#surf_name')?.value ?? s.name;
+  s.x = parseFloat($('#surf_x')?.value) || s.x;
+  s.y = parseFloat($('#surf_y')?.value) || s.y;
+  s.w = Math.max(30, parseFloat($('#surf_w')?.value) || s.w);
+  s.h = Math.max(30, parseFloat($('#surf_h')?.value) || s.h);
+  s.rot = parseFloat($('#surf_rot')?.value) || 0;
+  s.opacity = parseFloat($('#surf_opacity')?.value) ?? s.opacity;
+  s.text = $('#surf_text')?.value ?? s.text;
+  const rv=$('#rotVal'), ov=$('#opVal');
+  if(rv) rv.textContent=Math.round(s.rot);
+  if(ov) ov.textContent=Math.round(s.opacity*100);
+}
+
+function renderEffectsPanel(){
+  const s = getSelectedSurface();
+  $('#body_effects').innerHTML = `
+    <div class="card">
+      <div class="sectionTitle">Selected Layer Effects</div>
+      ${s ? effectsInspector(s) : '<p class="muted">Select a surface to edit its effect chain.</p>'}
+    </div>
+    <div class="card">
+      <div class="sectionTitle">Effect Presets</div>
+      <div class="grid2">
+        <button class="miniBtn" onclick="applyPreset('neon')">Neon Glow</button>
+        <button class="miniBtn" onclick="applyPreset('soft')">Soft Bloom</button>
+        <button class="miniBtn" onclick="applyPreset('glitch')">Glitch Bright</button>
+        <button class="miniBtn" onclick="applyPreset('reset')">Reset Effects</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sectionTitle">Planned Pro Effects</div>
+      <div class="featureCloud">${['Kaleidoscope','Pixelate','CRT','VHS','Feedback','Particles','Fluid','Laser beams','Wireframe','Shader editor','Text-to-particles','Motion trails'].map(x=>`<span class="pill">${x}</span>`).join('')}</div>
+    </div>`;
+  bindEffectInspector();
+}
+
+function effectsInspector(s){
+  const e=s.effects;
+  return `
+    <label>Blend Mode</label>
+    <select id="fx_blend">
+      ${['normal','screen','multiply','overlay','difference','lighten','darken','color-dodge','hard-light'].map(b=>`<option ${e.blend===b?'selected':''}>${b}</option>`).join('')}
+    </select>
+    ${rangeControl('Brightness','fx_brightness',0,2,.01,e.brightness)}
+    ${rangeControl('Contrast','fx_contrast',0,2,.01,e.contrast)}
+    ${rangeControl('Saturation','fx_saturation',0,3,.01,e.saturation)}
+    ${rangeControl('Hue','fx_hue',-180,180,1,e.hue)}
+    ${rangeControl('Blur','fx_blur',0,20,.1,e.blur)}
+    ${rangeControl('Glow','fx_glow',0,40,.1,e.glow)}
+    <label><input type="checkbox" id="fx_audioScale" ${e.audioScale?'checked':''}> Audio-reactive scale</label><br>
+    <label><input type="checkbox" id="fx_audioGlow" ${e.audioGlow?'checked':''}> Audio-reactive glow</label>`;
+}
+function rangeControl(label,id,min,max,step,val){return `<label>${label}: <span id="${id}_v">${val}</span></label><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${val}">`;}
+
+function bindEffectInspector(){
+  const ids=['fx_blend','fx_brightness','fx_contrast','fx_saturation','fx_hue','fx_blur','fx_glow','fx_audioScale','fx_audioGlow'];
+  ids.forEach(id=>{
+    const el=$('#'+id); if(!el) return;
+    el.addEventListener('input',()=>{
+      const s=getSelectedSurface(); if(!s) return;
+      const e=s.effects;
+      e.blend=$('#fx_blend').value;
+      e.brightness=parseFloat($('#fx_brightness').value);
+      e.contrast=parseFloat($('#fx_contrast').value);
+      e.saturation=parseFloat($('#fx_saturation').value);
+      e.hue=parseFloat($('#fx_hue').value);
+      e.blur=parseFloat($('#fx_blur').value);
+      e.glow=parseFloat($('#fx_glow').value);
+      e.audioScale=$('#fx_audioScale').checked;
+      e.audioGlow=$('#fx_audioGlow').checked;
+      ['brightness','contrast','saturation','hue','blur','glow'].forEach(k=>{const v=$(`#fx_${k}_v`); if(v) v.textContent=e[k];});
+      renderSurfaces(); autosaveLight();
+    });
+  });
+}
+
+function renderAudioPanel(){
+  $('#body_audio').innerHTML = `
+    <div class="card">
+      <div class="sectionTitle">Microphone Reactivity</div>
+      <div class="row">
+        <span class="statusDot ${state.mic.enabled?'on':''}"></span>${state.mic.enabled?'Mic running':'Mic off'}
+      </div>
+      <button class="miniBtn" onclick="toggleMic()">${state.mic.enabled?'Stop Mic':'Start Mic'}</button>
+      ${rangeControl('Sensitivity','mic_sensitivity',0,5,.01,state.mic.sensitivity)}
+      <label><input type="checkbox" id="mic_reactAll" ${state.mic.reactAll?'checked':''}> React all surfaces instead of selected surface only</label>
+    </div>
+    <div class="card">
+      <div class="sectionTitle">Frequency Meters</div>
+      <div class="small">Bass</div><div class="meter"><span id="bassMeter"></span></div>
+      <div class="small">Mid</div><div class="meter"><span id="midMeter"></span></div>
+      <div class="small">Treble</div><div class="meter"><span id="trebleMeter"></span></div>
+      <div class="small">Overall</div><div class="meter"><span id="overallMeter"></span></div>
+    </div>
+    <div class="card">
+      <div class="sectionTitle">Reactive Destinations</div>
+      <div class="featureCloud">${['Opacity','Scale','Glow','Blur','Brightness','Rotation','Particles planned','Cue trigger planned','Threshold planned','Band routing'].map(x=>`<span class="pill">${x}</span>`).join('')}</div>
+    </div>`;
+  $('#mic_sensitivity')?.addEventListener('input',e=>{state.mic.sensitivity=parseFloat(e.target.value); const v=$('#mic_sensitivity_v'); if(v)v.textContent=state.mic.sensitivity;});
+  $('#mic_reactAll')?.addEventListener('change',e=>state.mic.reactAll=e.target.checked);
+}
+
+function renderCameraPanel(){
+  $('#body_camera').innerHTML = `
+    <div class="card">
+      <div class="sectionTitle">Live Camera Source</div>
+      <div class="row"><span class="statusDot ${state.camera.enabled?'on':''}"></span>${state.camera.enabled?'Camera running':'Camera off'}</div>
+      <div class="grid2">
+        <button class="miniBtn" onclick="startCamera()">Start Camera</button>
+        <button class="miniBtn" onclick="stopCamera()">Stop Camera</button>
+        <button class="miniBtn" onclick="assignCameraToSelected()">Assign Camera</button>
+        <button class="miniBtn" onclick="toggleCameraMirror()">Mirror: ${state.camera.mirror?'On':'Off'}</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sectionTitle">Camera Preview</div>
+      <video id="cameraPreview" autoplay muted playsinline style="width:100%;height:170px;background:#000;border-radius:12px;object-fit:cover;transform:${state.camera.mirror?'scaleX(-1)':'none'}"></video>
+    </div>
+    <div class="card">
+      <div class="sectionTitle">Camera-Based Pro Modules</div>
+      <div class="featureCloud">${['Projection scan planned','Auto alignment planned','Motion zones planned','Silhouette planned','Object tracking planned','Calibration snapshot planned','Performer tracking planned'].map(x=>`<span class="pill">${x}</span>`).join('')}</div>
+    </div>`;
+  attachCameraPreviews();
+}
+
+function renderCuesPanel(){
+  const scenes = state.scenes.map((sc,i)=>`
+    <div class="item ${sc.id===state.selectedSceneId?'active':''}" onclick="state.selectedSceneId='${sc.id}'; renderCuesPanel()">
+      <div><div class="itemName">${i+1}. ${escapeHtml(sc.name)}</div><div class="muted">${sc.surfaces.length} surfaces · hotkey ${i+1}</div></div>
+      <button class="miniBtn" onclick="event.stopPropagation(); recallScene('${sc.id}')">Recall</button>
+    </div>`).join('') || '<p class="muted">Save cue snapshots and recall them live with number keys 1–9.</p>';
+  const timeline = state.timeline.map((row,i)=>`
+    <div class="item">
+      <div><div class="itemName">${i+1}. ${escapeHtml(row.name)}</div><div class="muted">${row.duration}s</div></div>
+      <button class="miniBtn" onclick="removeTimelineRow(${i})">×</button>
+    </div>`).join('') || '<p class="muted">Add saved scenes to build a simple timeline sequence.</p>';
+  $('#body_cues').innerHTML = `
+    <div class="card">
+      <div class="sectionTitle">Cue Snapshots</div>
+      <div class="grid2">
+        <button class="miniBtn" onclick="saveScene()">Save Current Scene</button>
+        <button class="miniBtn" onclick="deleteSelectedScene()">Delete Scene</button>
+        <button class="miniBtn" onclick="recallSelectedScene()">Recall Selected</button>
+        <button class="miniBtn" onclick="addSelectedSceneToTimeline()">Add to Timeline</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sectionTitle">Scene List</div>
+      <div class="list">${scenes}</div>
+    </div>
+    <div class="card">
+      <div class="sectionTitle">Simple Timeline</div>
+      <div class="grid2">
+        <button class="miniBtn" onclick="playTimeline()">Play Timeline</button>
+        <button class="miniBtn" onclick="stopTimeline()">Stop Timeline</button>
+      </div>
+      <div class="list">${timeline}</div>
+    </div>`;
+}
+
+function renderProjectorPanel(){
+  $('#body_projector').innerHTML = `
+    <div class="card">
+      <div class="sectionTitle">Projector Test Patterns</div>
+      <div class="grid3">
+        <button class="miniBtn" onclick="setPattern('none')">Clear</button>
+        <button class="miniBtn" onclick="toggleGrid()">Grid</button>
+        <button class="miniBtn" onclick="setPattern('checker')">Checker</button>
+        <button class="miniBtn" onclick="setPattern('crosshair')">Crosshair</button>
+        <button class="miniBtn" onclick="setPattern('rgb')">RGB</button>
+        <button class="miniBtn" onclick="toggleBlackout()">Blackout</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sectionTitle">Manual Calibration Nudges</div>
+      <p class="muted">Use arrow keys for selected surface. Hold Shift for coarse movement. Hold Option/Alt for fine movement.</p>
+      <div class="grid3">
+        <button class="miniBtn" onclick="nudge(0,-1)">↑</button>
+        <button class="miniBtn" onclick="nudge(0,1)">↓</button>
+        <button class="miniBtn" onclick="nudge(-1,0)">←</button>
+        <button class="miniBtn" onclick="nudge(1,0)">→</button>
+        <button class="miniBtn" onclick="rotateSelected(-1)">Rotate -</button>
+        <button class="miniBtn" onclick="rotateSelected(1)">Rotate +</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sectionTitle">Soft Edge / Blend Planner</div>
+      ${rangeControl('Left edge feather','blend_left',0,100,1,0)}
+      ${rangeControl('Right edge feather','blend_right',0,100,1,0)}
+      ${rangeControl('Top edge feather','blend_top',0,100,1,0)}
+      ${rangeControl('Bottom edge feather','blend_bottom',0,100,1,0)}
+      <p class="muted">These are setup controls for projector blend planning. Browser-only output cannot control hardware projectors directly.</p>
+    </div>
+    <div class="card">
+      <div class="sectionTitle">Pro Calibration Modules</div>
+      <div class="featureCloud">${['Multi-projector routing','Camera auto-calibration','3D model calibration','Lens distortion','Color matching','Gamma matching','VIOSO-style data import','Dome mapping'].map(x=>`<span class="pill">${x}</span>`).join('')}</div>
+    </div>`;
+}
+
+function renderControlsPanel(){
+  const rows = [
+    ['⌘ + H','Hide all UI / restore dot mode'],
+    ['⌘ + F','True fullscreen request'],
+    ['⌘ + S','Save .mmap project'],
+    ['⌘ + O','Open/load project'],
+    ['⌘ + N','Add new mapping surface'],
+    ['⌘ + G','Toggle grid'],
+    ['⌘ + 0','Reset selected surface rotation/effects'],
+    ['Space','Play/pause selected video surface'],
+    ['Delete / Backspace','Delete selected surface'],
+    ['Arrow keys','Nudge selected surface'],
+    ['Shift + Arrow','Coarse nudge selected surface'],
+    ['Option + Arrow','Fine nudge selected surface'],
+    ['1–9','Recall scenes 1–9'],
+    ['B','Blackout'],
+    ['F','Freeze selected video'],
+    ['P','Panic reset audio/video'],
+    ['Esc','Restore UI / exit clean mode']
+  ];
+  $('#body_controls').innerHTML = `
+    <div class="card">
+      <div class="sectionTitle">Mac / Apple Bluetooth Keyboard Shortcuts</div>
+      <div class="list">
+        ${rows.map(r=>`<div class="item"><span class="kbd">${r[0]}</span><span class="muted">${r[1]}</span></div>`).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <div class="sectionTitle">Window Controls</div>
+      <p class="muted">Drag any window by its title bar. Resize from the bottom-right corner. Collapse with the minus button. Bring forward with the square button.</p>
+    </div>`;
+}
+
+function renderProIOPanel(){
+  $('#body_proio').innerHTML = `
+    <div class="card">
+      <div class="sectionTitle">MIDI</div>
+      <div class="row"><span class="statusDot ${state.midi.enabled?'on':''}"></span>${state.midi.enabled?'MIDI listening':'MIDI off / unsupported'}</div>
+      <button class="miniBtn" onclick="startMIDI()">Start Web MIDI</button>
+      <p class="muted">When supported by the browser/device, MIDI notes 36–44 recall scenes 1–9. iOS browsers may not expose Web MIDI.</p>
+    </div>
+    <div class="card">
+      <div class="sectionTitle">OSC / DMX / Art-Net / sACN</div>
+      <div class="featureCloud">${['OSC input planned','OSC output planned','DMX module planned','Art-Net planned','sACN planned','Lighting desk triggers','Timecode','MTC','SMPTE/LTC'].map(x=>`<span class="pill">${x}</span>`).join('')}</div>
+      <p class="muted">These require either a native companion app, local network bridge, or browser permissions that standard GitHub Pages cannot provide directly.</p>
+    </div>
+    <div class="card">
+      <div class="sectionTitle">Media Server Extensions</div>
+      <div class="featureCloud">${['NDI','Syphon','Spout','Blackmagic capture','Multi-server sync','Genlock','Redundant playback','Laser output','LED pixel mapping'].map(x=>`<span class="pill">${x}</span>`).join('')}</div>
+    </div>`;
+}
+
+function renderMonitorPanel(){
+  $('#body_monitor').innerHTML = `
+    <div class="card">
+      <div class="sectionTitle">Live Status</div>
+      <div class="grid2">
+        <div class="pill">FPS: <span id="fpsRead">${state.monitor.fps}</span></div>
+        <div class="pill">Surfaces: <span id="surfaceRead">${state.surfaces.length}</span></div>
+        <div class="pill">Media: <span id="mediaRead">${state.media.length}</span></div>
+        <div class="pill">Scenes: <span id="sceneRead">${state.scenes.length}</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sectionTitle">Live Safety</div>
+      <div class="grid2">
+        <button class="miniBtn" onclick="panicReset()">Panic Reset</button>
+        <button class="miniBtn" onclick="stopAllMedia()">Stop Media</button>
+        <button class="miniBtn" onclick="toggleBlackout()">Blackout</button>
+        <button class="miniBtn" onclick="toggleCleanUI()">Hide UI</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sectionTitle">Log</div>
+      <div id="logBox" class="log">${state.monitor.log.join('\\n')}</div>
+    </div>`;
+}
+
+function renderFeaturesPanel(){
+  $('#body_features').innerHTML = Object.entries(featureGroups).map(([name,items])=>`
+    <div class="card">
+      <div class="sectionTitle">${escapeHtml(name)}</div>
+      <div class="featureCloud">${items.map(x=>`<span class="pill">${escapeHtml(x)}</span>`).join('')}</div>
+    </div>`).join('');
+}
+
+function renderSurfaces(){
+  $('#stage').querySelectorAll('.surface').forEach(e=>e.remove());
+  const soloId = state.surfaces.find(s=>s.solo)?.id || null;
+  state.surfaces.forEach(s=>{
+    const el=document.createElement('div');
+    el.className='surface';
+    if(s.id===state.selectedSurfaceId) el.classList.add('selected');
+    if(s.locked) el.classList.add('locked');
+    if(!s.visible) el.classList.add('hiddenSurface');
+    if(soloId && s.id!==soloId) el.classList.add('soloDim');
+    el.id='surface_'+s.id;
+    el.style.left=s.x+'px'; el.style.top=s.y+'px'; el.style.width=s.w+'px'; el.style.height=s.h+'px';
+    el.style.opacity=s.opacity;
+    const audioScale = (s.effects.audioScale && (state.mic.reactAll || s.id===state.selectedSurfaceId)) ? 1 + state.mic.overall * state.mic.sensitivity * .08 : 1;
+    el.style.transform=`rotate(${s.rot}deg) scale(${audioScale})`;
+    const glow = s.effects.glow + ((s.effects.audioGlow && (state.mic.reactAll || s.id===state.selectedSurfaceId)) ? state.mic.overall*state.mic.sensitivity*30 : 0);
+    const filter = `brightness(${s.effects.brightness}) contrast(${s.effects.contrast}) saturate(${s.effects.saturation}) hue-rotate(${s.effects.hue}deg) blur(${s.effects.blur}px) drop-shadow(0 0 ${glow}px rgba(33,230,212,.9))`;
+    el.style.setProperty('--filter',filter);
+    el.style.setProperty('--blend',s.effects.blend);
+    el.dataset.id=s.id;
+    let content='';
+    const m=state.media.find(x=>x.id===s.mediaId);
+    if(m){
+      if(m.type.startsWith('image')) content=`<img class="content" src="${m.src}" alt="">`;
+      else if(m.type.startsWith('video')) content=`<video class="content" src="${m.src}" autoplay loop muted playsinline></video>`;
+      else if(m.type.startsWith('audio')) content=`<div class="textContent">♪ ${escapeHtml(m.name)}</div><audio src="${m.src}" loop></audio>`;
+      else if(m.type==='camera') content=`<video class="content cameraSurface" autoplay muted playsinline style="transform:${state.camera.mirror?'scaleX(-1)':'none'}"></video>`;
+    } else if(s.type==='text' || s.text){
+      content=`<div class="textContent">${escapeHtml(s.text||s.name)}</div>`;
+    }
+    el.innerHTML = `${content}<div class="label">${escapeHtml(s.name)}</div><div class="resize"></div>`;
+    $('#stage').appendChild(el);
+    makeSurfaceInteractive(el,s);
+  });
+  attachCameraPreviews();
+  updateMonitorTiny();
+}
+
+function makeSurfaceInteractive(el,s){
+  let drag=null, resize=null;
+  el.addEventListener('pointerdown',e=>{
+    if(s.locked) { selectSurface(s.id); return; }
+    selectSurface(s.id, false);
+    if(e.target.classList.contains('resize')){
+      resize={sx:e.clientX,sy:e.clientY,w:s.w,h:s.h};
+      e.target.setPointerCapture(e.pointerId);
+      e.stopPropagation(); return;
+    }
+    drag={sx:e.clientX,sy:e.clientY,x:s.x,y:s.y};
+    el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointermove',e=>{
+    if(drag){
+      s.x=drag.x + e.clientX-drag.sx; s.y=drag.y + e.clientY-drag.sy;
+      el.style.left=s.x+'px'; el.style.top=s.y+'px';
+    }
+    if(resize){
+      s.w=Math.max(30, resize.w + e.clientX-resize.sx); s.h=Math.max(30, resize.h + e.clientY-resize.sy);
+      el.style.width=s.w+'px'; el.style.height=s.h+'px';
+    }
+  });
+  el.addEventListener('pointerup',()=>{drag=null; resize=null; renderSurfacesPanel(); autosaveLight();});
+  el.addEventListener('pointercancel',()=>{drag=null; resize=null;});
+  el.addEventListener('dblclick',()=>{s.locked=!s.locked; renderSurfaces(); renderSurfacesPanel();});
+}
+
+function addSurface(){
+  const rect=$('#stage').getBoundingClientRect();
+  const s = defaultSurface('Surface '+(state.surfaces.length+1),'rect');
+  s.x = Math.max(30, rect.width/2-140 + Math.random()*40);
+  s.y = Math.max(30, rect.height/2-80 + Math.random()*40);
+  state.surfaces.push(s);
+  state.selectedSurfaceId=s.id;
+  renderSurfaces(); renderSurfacesPanel(); renderEffectsPanel(); autosaveLight();
+  log('Created new mapping surface.');
+}
+function addTextSurface(){
+  const s=defaultSurface('Text Layer '+(state.surfaces.length+1),'text');
+  s.text="Mario's Mapping";
+  s.w=330; s.h=120;
+  state.surfaces.push(s); state.selectedSurfaceId=s.id;
+  renderSurfaces(); renderSurfacesPanel(); renderEffectsPanel(); autosaveLight();
+  log('Created text surface.');
+}
+function defaultSurface(name,type){
+  return {id:uid('surface'),name,type,x:160,y:160,w:280,h:170,rot:0,opacity:1,visible:true,locked:false,solo:false,mediaId:null,text:'',effects:{brightness:1,contrast:1,saturation:1,hue:0,blur:0,glow:0,blend:'normal',audioScale:false,audioGlow:false}};
+}
+function selectSurface(id, rerender=true){
+  state.selectedSurfaceId=id;
+  if(rerender){renderSurfaces(); renderSurfacesPanel(); renderEffectsPanel();}
+  else {$$('.surface').forEach(e=>e.classList.toggle('selected',e.dataset.id===id));}
+}
+function duplicateSurface(){
+  const s=getSelectedSurface(); if(!s) return;
+  const c=JSON.parse(JSON.stringify(s)); c.id=uid('surface'); c.name=s.name+' Copy'; c.x+=30; c.y+=30; c.solo=false;
+  state.surfaces.push(c); state.selectedSurfaceId=c.id;
+  renderSurfaces(); renderSurfacesPanel(); renderEffectsPanel(); autosaveLight(); log('Duplicated selected surface.');
+}
+function deleteSurface(){
+  const s=getSelectedSurface(); if(!s) return;
+  state.surfaces = state.surfaces.filter(x=>x.id!==s.id);
+  state.selectedSurfaceId=state.surfaces[0]?.id||null;
+  renderSurfaces(); renderSurfacesPanel(); renderEffectsPanel(); autosaveLight(); log('Deleted selected surface.');
+}
+function toggleLock(){const s=getSelectedSurface(); if(!s)return; s.locked=!s.locked; renderSurfaces(); renderSurfacesPanel(); autosaveLight();}
+function toggleSolo(){const s=getSelectedSurface(); if(!s)return; const on=!s.solo; state.surfaces.forEach(x=>x.solo=false); s.solo=on; renderSurfaces(); renderSurfacesPanel(); autosaveLight();}
+function toggleSurfaceVisible(id){const s=state.surfaces.find(x=>x.id===id); if(s){s.visible=!s.visible; renderSurfaces(); renderSurfacesPanel(); autosaveLight();}}
+function rotateSelected(d){const s=getSelectedSurface(); if(!s)return; s.rot+=d; renderSurfaces(); renderSurfacesPanel(); renderEffectsPanel(); autosaveLight();}
+function resetSelected(){
+  const s=getSelectedSurface(); if(!s)return;
+  s.rot=0; s.effects={brightness:1,contrast:1,saturation:1,hue:0,blur:0,glow:0,blend:'normal',audioScale:false,audioGlow:false};
+  renderSurfaces(); renderSurfacesPanel(); renderEffectsPanel(); log('Selected surface reset.');
+}
+
+function bindStage(){
+  $('#stage').addEventListener('pointerdown',e=>{
+    if(e.target.id==='stage') { state.selectedSurfaceId=null; renderSurfaces(); renderSurfacesPanel(); renderEffectsPanel(); }
+  });
+}
+
+function bindTopbar(){
+  $('#launchBtn').onclick=launchWorkspace;
+  $('#addSurfaceBtn').onclick=addSurface;
+  $('#addTextBtn').onclick=addTextSurface;
+  $('#mediaBtn').onclick=()=>$('#mediaInput').click();
+  $('#cameraBtn').onclick=startCamera;
+  $('#micBtn').onclick=toggleMic;
+  $('#gridBtn').onclick=toggleGrid;
+  $('#blackoutBtn').onclick=toggleBlackout;
+  $('#panicBtn').onclick=panicReset;
+  $('#saveBtn').onclick=saveProject;
+  $('#loadBtn').onclick=()=>$('#fileLoader').click();
+  $('#fullscreenBtn').onclick=requestFullscreen;
+  $('#hideBtn').onclick=toggleCleanUI;
+  $('#hideDot').onclick=()=>setCleanUI(false);
+
+  $('#mediaInput').addEventListener('change',handleMediaFiles);
+  $('#fileLoader').addEventListener('change',handleProjectFile);
+}
+
+async function handleMediaFiles(e){
+  const files=[...e.target.files];
+  for(const file of files){
+    const src=await readFileAsDataURL(file);
+    const m={id:uid('media'),name:file.name,type:file.type||guessType(file.name),size:file.size,src,created:Date.now()};
+    state.media.push(m);
+    state.selectedMediaId=m.id;
+  }
+  e.target.value='';
+  renderMediaPanel(); autosaveLight();
+  log(`Imported ${files.length} media item(s).`);
+}
+function readFileAsDataURL(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file);});}
+function guessType(name){if(/\.(gif|png|jpg|jpeg|webp|svg)$/i.test(name))return'image/unknown';if(/\.(mp4|mov|webm|m4v)$/i.test(name))return'video/unknown';if(/\.(mp3|wav|m4a|aac)$/i.test(name))return'audio/unknown';return'application/octet-stream';}
+function selectMedia(id){state.selectedMediaId=id; renderMediaPanel();}
+function assignMediaToSelected(id){state.selectedMediaId=id; assignSelectedMediaToSelectedSurface();}
+function assignSelectedMediaToSelectedSurface(){
+  const s=getSelectedSurface(), m=getSelectedMedia(); if(!s||!m){log('Select a surface and media item first.','warn');return;}
+  s.mediaId=m.id; renderSurfaces(); renderSurfacesPanel(); autosaveLight(); log(`Assigned ${m.name} to ${s.name}.`);
+}
+function removeSelectedMedia(){
+  const m=getSelectedMedia(); if(!m)return;
+  state.media=state.media.filter(x=>x.id!==m.id);
+  state.surfaces.forEach(s=>{if(s.mediaId===m.id)s.mediaId=null;});
+  state.selectedMediaId=null; renderMediaPanel(); renderSurfaces(); autosaveLight(); log('Removed selected media.');
+}
+
+async function startCamera(){
+  try{
+    if(state.camera.stream) stopCamera(false);
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false});
+    state.camera.stream=stream; state.camera.enabled=true;
+    let camMedia=state.media.find(m=>m.type==='camera');
+    if(!camMedia){camMedia={id:uid('media'),name:'Live Camera Source',type:'camera',size:0,src:'camera'}; state.media.push(camMedia);}
+    state.camera.mediaId=camMedia.id; state.selectedMediaId=camMedia.id;
+    renderMediaPanel(); renderCameraPanel(); attachCameraPreviews(); log('Camera started.');
+  }catch(err){log('Camera could not start: '+err.message,'warn'); alert('Camera could not start. Check browser permissions and HTTPS/GitHub Pages.');}
+}
+function stopCamera(rerender=true){
+  if(state.camera.stream){state.camera.stream.getTracks().forEach(t=>t.stop());}
+  state.camera.stream=null; state.camera.enabled=false;
+  if(rerender){renderCameraPanel(); renderMediaPanel(); renderSurfaces();}
+  log('Camera stopped.');
+}
+function assignCameraToSelected(){
+  const s=getSelectedSurface(); if(!s)return;
+  if(!state.camera.enabled){startCamera().then(()=>{s.mediaId=state.camera.mediaId; renderSurfaces();});}
+  else {s.mediaId=state.camera.mediaId; renderSurfaces(); renderSurfacesPanel(); log('Camera assigned to selected surface.');}
+}
+function toggleCameraMirror(){state.camera.mirror=!state.camera.mirror; renderCameraPanel(); renderSurfaces(); autosaveLight();}
+function attachCameraPreviews(){
+  if(!state.camera.stream) return;
+  const vids = [...$$('#cameraPreview'), ...$$('.cameraSurface'), ...$$('#miniCameraThumb')];
+  vids.forEach(v=>{ if(v){v.srcObject=state.camera.stream; v.play?.().catch(()=>{}); }});
+}
+
+let audioCtx, analyser, micData;
+async function toggleMic(){ if(state.mic.enabled) stopMic(); else await startMic(); }
+async function startMic(){
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+    audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    const src=audioCtx.createMediaStreamSource(stream);
+    analyser=audioCtx.createAnalyser(); analyser.fftSize=1024;
+    micData=new Uint8Array(analyser.frequencyBinCount);
+    src.connect(analyser);
+    state.mic.enabled=true; state.mic.stream=stream;
+    renderAudioPanel(); log('Microphone analysis started.');
+  }catch(err){log('Mic could not start: '+err.message,'warn'); alert('Microphone could not start. Check browser permissions and HTTPS/GitHub Pages.');}
+}
+function stopMic(){
+  if(state.mic.stream) state.mic.stream.getTracks().forEach(t=>t.stop());
+  if(audioCtx) audioCtx.close();
+  audioCtx=null; analyser=null; micData=null; state.mic.enabled=false;
+  state.mic.bass=state.mic.mid=state.mic.treble=state.mic.overall=0;
+  renderAudioPanel(); log('Microphone stopped.');
+}
+function updateAudio(){
+  if(!analyser||!micData)return;
+  analyser.getByteFrequencyData(micData);
+  const avg=(a,b)=>{let sum=0,c=0;for(let i=a;i<b&&i<micData.length;i++){sum+=micData[i];c++;}return c?sum/c/255:0;};
+  state.mic.bass=avg(1,8);
+  state.mic.mid=avg(8,60);
+  state.mic.treble=avg(60,180);
+  state.mic.overall=(state.mic.bass+state.mic.mid+state.mic.treble)/3;
+  setMeter('bassMeter',state.mic.bass); setMeter('midMeter',state.mic.mid); setMeter('trebleMeter',state.mic.treble); setMeter('overallMeter',state.mic.overall);
+}
+function setMeter(id,v){const el=$('#'+id); if(el) el.style.width=Math.round(clamp(v,0,1)*100)+'%';}
+
+function toggleGrid(){state.output.grid=!state.output.grid; $('#stage').classList.toggle('grid',state.output.grid); autosaveLight();}
+function setPattern(p){
+  $('#stage').classList.remove('checker','crosshair','rgb');
+  if(p!=='none') $('#stage').classList.add(p);
+  state.output.pattern=p; log('Pattern set: '+p);
+}
+function toggleBlackout(){
+  state.output.blackout=!state.output.blackout;
+  $('#blackout').classList.toggle('on',state.output.blackout);
+  log(state.output.blackout?'Blackout on.':'Blackout off.');
+}
+function requestFullscreen(){
+  const el=document.documentElement;
+  if(!document.fullscreenElement) el.requestFullscreen?.().then(()=>log('Fullscreen requested.')).catch(()=>log('Fullscreen not available on this browser.','warn'));
+  else document.exitFullscreen?.();
+}
+function toggleCleanUI(){setCleanUI(!document.body.classList.contains('cleanUI'));}
+function setCleanUI(on){
+  document.body.classList.toggle('cleanUI',on);
+  state.ui.hidden=on;
+  if(on) log('Clean UI enabled. Restore with gray dot or Esc.');
+}
+function panicReset(){
+  stopAllMedia();
+  state.output.blackout=false; $('#blackout').classList.remove('on');
+  state.output.freeze=false;
+  state.mic.overall=0;
+  renderSurfaces();
+  log('Panic reset completed: media stopped, blackout cleared, visual engine refreshed.');
+}
+function stopAllMedia(){
+  $$('video,audio').forEach(m=>{try{m.pause(); m.currentTime=0;}catch(e){}});
+  log('All media stopped.');
+}
+function playPauseSelectedMedia(){
+  const s=getSelectedSurface(); if(!s)return;
+  const el=$('#surface_'+s.id)?.querySelector('video,audio'); if(!el)return;
+  if(el.paused) el.play().catch(()=>{}); else el.pause();
+}
+function toggleFreezeSelected(){
+  const s=getSelectedSurface(); if(!s)return;
+  const el=$('#surface_'+s.id)?.querySelector('video'); if(!el)return;
+  if(el.paused) el.play().catch(()=>{}); else el.pause();
+}
+function nudge(dx,dy,amount=1){
+  const s=getSelectedSurface(); if(!s||s.locked)return;
+  s.x+=dx*amount; s.y+=dy*amount; renderSurfaces(); renderSurfacesPanel(); autosaveLight();
+}
+
+function applyPreset(name){
+  const s=getSelectedSurface(); if(!s)return;
+  if(name==='neon') Object.assign(s.effects,{brightness:1.2,contrast:1.25,saturation:1.6,hue:0,blur:0,glow:22,blend:'screen'});
+  if(name==='soft') Object.assign(s.effects,{brightness:1.08,contrast:.95,saturation:1.15,hue:0,blur:1.2,glow:10,blend:'normal'});
+  if(name==='glitch') Object.assign(s.effects,{brightness:1.4,contrast:1.5,saturation:2,hue:25,blur:0,glow:6,blend:'difference'});
+  if(name==='reset') Object.assign(s.effects,{brightness:1,contrast:1,saturation:1,hue:0,blur:0,glow:0,blend:'normal',audioScale:false,audioGlow:false});
+  renderSurfaces(); renderEffectsPanel(); autosaveLight(); log('Applied preset: '+name);
+}
+
+function saveScene(){
+  const name = prompt('Scene name:', 'Scene '+(state.scenes.length+1));
+  if(!name)return;
+  const sc={id:uid('scene'),name,created:Date.now(),surfaces:JSON.parse(JSON.stringify(state.surfaces)),output:JSON.parse(JSON.stringify(state.output))};
+  state.scenes.push(sc); state.selectedSceneId=sc.id; renderCuesPanel(); autosaveLight(); log('Saved scene: '+name);
+}
+function recallScene(id){
+  const sc=state.scenes.find(x=>x.id===id); if(!sc)return;
+  state.surfaces=JSON.parse(JSON.stringify(sc.surfaces));
+  state.output={...state.output,...JSON.parse(JSON.stringify(sc.output||{}))};
+  state.selectedSurfaceId=state.surfaces[0]?.id||null;
+  renderSurfaces(); renderSurfacesPanel(); renderEffectsPanel(); renderCuesPanel(); log('Recalled scene: '+sc.name);
+}
+function recallSelectedScene(){if(state.selectedSceneId) recallScene(state.selectedSceneId);}
+function deleteSelectedScene(){if(!state.selectedSceneId)return; state.scenes=state.scenes.filter(x=>x.id!==state.selectedSceneId); state.selectedSceneId=null; renderCuesPanel(); autosaveLight();}
+function addSelectedSceneToTimeline(){
+  const sc=state.scenes.find(x=>x.id===state.selectedSceneId); if(!sc)return;
+  const duration=parseFloat(prompt('Duration in seconds:', '5')||'5');
+  state.timeline.push({sceneId:sc.id,name:sc.name,duration:duration||5});
+  renderCuesPanel(); autosaveLight();
+}
+function removeTimelineRow(i){state.timeline.splice(i,1); renderCuesPanel(); autosaveLight();}
+let timelineTimer=null, timelineStop=false;
+function playTimeline(){
+  if(!state.timeline.length)return;
+  timelineStop=false; let i=0;
+  const next=()=>{
+    if(timelineStop||i>=state.timeline.length){log('Timeline ended.');return;}
+    const row=state.timeline[i++]; recallScene(row.sceneId); timelineTimer=setTimeout(next,row.duration*1000);
+  };
+  log('Timeline started.'); next();
+}
+function stopTimeline(){timelineStop=true; clearTimeout(timelineTimer); log('Timeline stopped.');}
+
+async function startMIDI(){
+  if(!navigator.requestMIDIAccess){log('Web MIDI is not supported by this browser/device.','warn'); alert('Web MIDI is not supported by this browser/device.'); return;}
+  try{
+    const access=await navigator.requestMIDIAccess();
+    state.midi.enabled=true; state.midi.devices=[];
+    access.inputs.forEach(input=>{
+      state.midi.devices.push(input.name);
+      input.onmidimessage = msg => {
+        const [status,note,vel]=msg.data;
+        if((status & 0xf0)===0x90 && vel>0){
+          const idx=note-36;
+          if(idx>=0 && idx<9 && state.scenes[idx]) recallScene(state.scenes[idx].id);
+          log(`MIDI note ${note} velocity ${vel}`);
+        }
+      };
+    });
+    renderProIOPanel(); log('Web MIDI listening: '+(state.midi.devices.join(', ')||'no input devices found'));
+  }catch(err){log('MIDI access failed: '+err.message,'warn');}
+}
+
+function bindShortcuts(){
+  window.addEventListener('keydown',e=>{
+    const cmd=e.metaKey||e.ctrlKey;
+    const key=e.key.toLowerCase();
+    if(cmd && key==='h'){e.preventDefault(); toggleCleanUI(); return;}
+    if(cmd && key==='f'){e.preventDefault(); requestFullscreen(); return;}
+    if(cmd && key==='s'){e.preventDefault(); saveProject(); return;}
+    if(cmd && key==='o'){e.preventDefault(); $('#fileLoader').click(); return;}
+    if(cmd && key==='n'){e.preventDefault(); addSurface(); return;}
+    if(cmd && key==='g'){e.preventDefault(); toggleGrid(); return;}
+    if(cmd && e.key==='0'){e.preventDefault(); resetSelected(); return;}
+    if(e.key==='Escape'){setCleanUI(false); document.body.classList.remove('performance'); return;}
+    if(e.key==='Delete'||e.key==='Backspace'){if(!isTyping(e)){e.preventDefault(); deleteSurface();} return;}
+    if(e.key===' ' && !isTyping(e)){e.preventDefault(); playPauseSelectedMedia(); return;}
+    if(key==='b' && !isTyping(e)){toggleBlackout(); return;}
+    if(key==='f' && !isTyping(e)){toggleFreezeSelected(); return;}
+    if(key==='p' && !isTyping(e)){panicReset(); return;}
+    if(/^[1-9]$/.test(e.key) && !isTyping(e)){const sc=state.scenes[parseInt(e.key)-1]; if(sc) recallScene(sc.id); return;}
+    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key) && !isTyping(e)){
+      e.preventDefault();
+      const amt=e.shiftKey?10:(e.altKey?0.25:1);
+      if(e.key==='ArrowUp') nudge(0,-1,amt);
+      if(e.key==='ArrowDown') nudge(0,1,amt);
+      if(e.key==='ArrowLeft') nudge(-1,0,amt);
+      if(e.key==='ArrowRight') nudge(1,0,amt);
+    }
+  });
+}
+function isTyping(e){return ['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName);}
+
+function projectPayload(){
+  return {
+    app:'Mario\'s Mapping',
+    version:appVersion,
+    savedAt:new Date().toISOString(),
+    projectName:state.projectName,
+    notes:state.notes||'',
+    surfaces:state.surfaces,
+    media:state.media,
+    scenes:state.scenes,
+    timeline:state.timeline,
+    output:state.output,
+    uiLayout: JSON.parse(localStorage.getItem('mariosMappingLayout')||'{}')
+  };
+}
+function saveProject(){
+  state.projectName=$('#projectNameInput')?.value || state.projectName;
+  state.notes=$('#projectNotes')?.value || state.notes || '';
+  const data=JSON.stringify(projectPayload());
+  const blob=new Blob([data],{type:'application/x-marios-mapping'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  const safe=state.projectName.replace(/[^a-z0-9]+/gi,'_').replace(/^_+|_+$/g,'')||'marios_mapping_project';
+  a.download=safe+'.mmap';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  log('Project .mmap saved.');
+}
+async function handleProjectFile(e){
+  const file=e.target.files[0]; if(!file)return;
+  try{
+    const text=await file.text();
+    const data=JSON.parse(text);
+    loadProjectPayload(data);
+    log('Loaded project: '+(data.projectName||file.name));
+  }catch(err){alert('Could not load project file.'); log('Load failed: '+err.message,'warn');}
+  e.target.value='';
+}
+function loadProjectPayload(data){
+  state.projectName=data.projectName||state.projectName;
+  state.notes=data.notes||'';
+  state.surfaces=data.surfaces||[];
+  state.media=data.media||[];
+  state.scenes=data.scenes||[];
+  state.timeline=data.timeline||[];
+  state.output={...state.output,...(data.output||{})};
+  state.selectedSurfaceId=state.surfaces[0]?.id||null;
+  if(data.uiLayout)localStorage.setItem('mariosMappingLayout',JSON.stringify(data.uiLayout));
+  renderAllPanels(); renderSurfaces(); autosaveLight();
+}
+function autosave(){
+  try{localStorage.setItem('mariosMappingAutosave', JSON.stringify(projectPayload())); log('Autosaved project locally.');}
+  catch(e){log('Autosave failed. Project may contain large embedded videos. Use Save .mmap instead.','warn');}
+}
+let autoT=null;
+function autosaveLight(){ clearTimeout(autoT); autoT=setTimeout(()=>{try{localStorage.setItem('mariosMappingAutosave', JSON.stringify(projectPayload()));}catch(e){}},500); }
+function restoreAutosave(){
+  const raw=localStorage.getItem('mariosMappingAutosave');
+  if(raw && confirm('Restore last autosaved Mario\'s Mapping project?')){
+    try{loadProjectPayload(JSON.parse(raw)); log('Autosave restored.');}catch(e){log('Autosave restore failed.','warn');}
+  }
+}
+function clearAutosave(){localStorage.removeItem('mariosMappingAutosave'); log('Autosave cleared.');}
+
+function tick(now){
+  state.monitor.frames++;
+  if(now-state.monitor.last>=1000){
+    state.monitor.fps=state.monitor.frames;
+    state.monitor.frames=0;
+    state.monitor.last=now;
+    updateMonitorTiny();
+  }
+  updateAudio();
+  if(state.mic.enabled && state.mic.overall>.01){
+    renderSurfaces();
+  }
+  requestAnimationFrame(tick);
+}
+function updateMonitorTiny(){
+  const fps=$('#fpsRead'); if(fps) fps.textContent=state.monitor.fps;
+  const sr=$('#surfaceRead'); if(sr) sr.textContent=state.surfaces.length;
+  const mr=$('#mediaRead'); if(mr) mr.textContent=state.media.length;
+  const cr=$('#sceneRead'); if(cr) cr.textContent=state.scenes.length;
+  const st=$('#stageStatus'); if(st) st.textContent=`${state.surfaces.length} surfaces · ${state.monitor.fps} fps`;
+}
+
+function escapeHtml(str){return String(str??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));}
+
+window.launchWorkspace=launchWorkspace;
+window.addSurface=addSurface; window.addTextSurface=addTextSurface; window.duplicateSurface=duplicateSurface; window.deleteSurface=deleteSurface; window.toggleLock=toggleLock; window.toggleSolo=toggleSolo; window.toggleSurfaceVisible=toggleSurfaceVisible;
+window.selectMedia=selectMedia; window.assignMediaToSelected=assignMediaToSelected; window.assignSelectedMediaToSelectedSurface=assignSelectedMediaToSelectedSurface; window.removeSelectedMedia=removeSelectedMedia;
+window.startCamera=startCamera; window.stopCamera=stopCamera; window.assignCameraToSelected=assignCameraToSelected; window.toggleCameraMirror=toggleCameraMirror;
+window.toggleMic=toggleMic; window.saveProject=saveProject; window.autosave=autosave; window.clearAutosave=clearAutosave;
+window.toggleGrid=toggleGrid; window.setPattern=setPattern; window.toggleBlackout=toggleBlackout; window.requestFullscreen=requestFullscreen; window.toggleCleanUI=toggleCleanUI; window.panicReset=panicReset; window.stopAllMedia=stopAllMedia;
+window.nudge=nudge; window.rotateSelected=rotateSelected; window.applyPreset=applyPreset; window.saveScene=saveScene; window.recallScene=recallScene; window.recallSelectedScene=recallSelectedScene; window.deleteSelectedScene=deleteSelectedScene; window.addSelectedSceneToTimeline=addSelectedSceneToTimeline; window.removeTimelineRow=removeTimelineRow; window.playTimeline=playTimeline; window.stopTimeline=stopTimeline; window.startMIDI=startMIDI;
+
+init();
+</script>
+</body>
+</html>
